@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="Find Ur Wrapped Twin! Post your Audio Twin card, browse the board, and reach out anonymously. No login, no handles." />
+    <link rel="icon" href="data:," />
+    <title>Find Ur Wrapped Twin!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+
+      <div class="demo-banner" id="demoBanner">
+        Demo mode — no shared database is connected yet, so cards on this page only live on this device.
+        Connect Supabase to share cards with everyone (see README).
+      </div>
+
+      <!-- ================= HERO ================= -->
+      <header class="hero">
+        <h1>Find Ur Wrapped <em>Twin</em>!</h1>
+        <p class="lede">
+          Spotify paired you with an Audio Twin but never told you who they are.
+          Post what your Wrapped card says about your twin, find the cards that describe you,
+          and reach out — anonymously.
+        </p>
+        <div class="hero-notes">
+          <span>No login</span>
+          <span>No account</span>
+          <span>No IG / X / Telegram handles</span>
+          <span>Reach out only via anonymous messages in here</span>
+        </div>
+        <div class="match-note">
+          <strong>A match is a ranking of likelihood, not a guarantee.</strong>
+          Spotify doesn't give out twin IDs, so even a 10/10 card might not be your actual twin.
+          Treat the top-ranked cards as the strongest candidates to start a conversation with.
+        </div>
+      </header>
+
+      <!-- ================= NAV ================= -->
+      <nav class="topnav" aria-label="Sections">
+        <a href="#post">Post a card</a>
+        <a href="#mycard">My card <span class="dot" id="myCardDot" hidden></span></a>
+        <a href="#find">Find twins</a>
+      </nav>
+
+      <!-- ================= POST ================= -->
+      <section class="block" id="post">
+        <div class="sec-head">
+          <span class="sec-num">1</span>
+          <div>
+            <h2>Post your twin card</h2>
+            <p>Just type in what your Wrapped card says about your twin — that's the whole post.
+            No screenshot, no name, no account. Your card is only known by its ID.</p>
+          </div>
+        </div>
+        <div class="panel">
+          <form id="postForm" novalidate>
+            <div class="form-grid">
+              <fieldset>
+                <legend>Your twin's data</legend>
+                <p class="fs-note">What Spotify shows you about your twin.</p>
+                <div class="fields">
+                  <div><label for="tCity">Twin's city</label><input type="text" id="tCity" placeholder="Madrid" maxlength="60" /></div>
+                  <div><label for="tAge">Twin's age</label><input type="number" id="tAge" placeholder="21" min="10" max="99" /></div>
+                  <div><label for="tZodiac">Twin's zodiac</label>
+                    <select id="tZodiac">
+                      <option value="">Pick one…</option>
+                      <option>Aries</option><option>Taurus</option><option>Gemini</option><option>Cancer</option>
+                      <option>Leo</option><option>Virgo</option><option>Libra</option><option>Scorpio</option>
+                      <option>Sagittarius</option><option>Capricorn</option><option>Aquarius</option><option>Pisces</option>
+                    </select></div>
+                  <div><label for="tTime">Listening time</label>
+                    <select id="tTime">
+                      <option value="">Pick one…</option>
+                      <option>Morning</option><option>Midday</option><option>Afternoon</option><option>Evening</option><option>Night</option><option>Midnight</option>
+                    </select></div>
+                  <div><label for="tJoined">Joined Spotify</label><input type="text" id="tJoined" placeholder="July 2021" maxlength="30" /></div>
+                  <div><label for="tGenre">Shared genre</label><input type="text" id="tGenre" placeholder="Emo Pop" maxlength="60" /></div>
+                  <div><label for="tArtistFrom">Bridge artist 1</label><input type="text" id="tArtistFrom" placeholder="Paramore" maxlength="80" /></div>
+                  <div><label for="tArtistTo">Bridge artist 2</label><input type="text" id="tArtistTo" placeholder="No Pressure" maxlength="80" /></div>
+                  <div><label for="tOverlap">Shared artists</label><input type="number" id="tOverlap" placeholder="22" min="0" max="200" /></div>
+                  <div><label for="tPlays">Twin's song plays</label><input type="text" id="tPlays" placeholder="18x" maxlength="12" /></div>
+                  <div class="full"><label for="tSong">Song from your twin</label><input type="text" id="tSong" placeholder="Work Song — Hozier" maxlength="120" /></div>
+                </div>
+              </fieldset>
+            </div>
+            <div class="form-errors" id="postErrors" role="alert"></div>
+            <div class="form-foot">
+              <button type="submit" class="btn lime" id="postBtn">Post card →</button>
+              <span class="hint">Posting replaces your previous card on this device, if you had one.</span>
+            </div>
+          </form>
+        </div>
+
+        <div id="postedWrap" hidden>
+          <div class="panel" style="margin-top:16px;">
+            <h3 style="margin:0 0 14px; font-size:1.1rem;">Your card is now live on the board. Here's how it looks:</h3>
+            <div class="wcard" aria-label="Preview of your card">
+              <div class="wc-top">
+                <div>
+                  <div class="wc-kicker">Your Audio Twin is in</div>
+                  <h3><span id="wcCity">—</span>, <span id="wcAge">—</span> years old</h3>
+                </div>
+              </div>
+              <dl class="wc-rows">
+                <div class="wc-row"><dt>Zodiac</dt><dd id="wcZodiac">—</dd></div>
+                <div class="wc-row"><dt>Likes listening</dt><dd id="wcTime">—</dd></div>
+                <div class="wc-row"><dt>Joined Spotify</dt><dd id="wcJoined">—</dd></div>
+                <div class="wc-row"><dt>Artist bridge</dt><dd id="wcBridge">—</dd></div>
+                <div class="wc-row"><dt>Shared artists</dt><dd id="wcOverlap">—</dd></div>
+              </dl>
+              <div class="wc-song">
+                <div><div class="t" id="wcSong">—</div><div class="a" id="wcSongArtist"></div></div>
+                <div class="plays" id="wcPlays">—</div>
+              </div>
+              <div class="wc-id">CARD <span id="wcId">#—</span> · GENRE: <span id="wcGenre">—</span></div>
+            </div>
+            <div class="warn">
+              <strong>Your card is saved on this device under "My card".</strong>
+              There's no account and no private link to remember — reopen this site on this device,
+              tap My card, and you'll find your messages there.
+            </div>
+            <div class="form-foot">
+              <a class="btn lime" href="#find">Now find my twin →</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= MY CARD ================= -->
+      <section class="block" id="mycard">
+        <div class="sec-head">
+          <span class="sec-num">2</span>
+          <div>
+            <h2>My card</h2>
+            <p>This site remembers your card on this device, so you can read the messages people leave you and reply — no link or code to remember.</p>
+          </div>
+        </div>
+        <div class="panel" id="myCardEmpty">
+          <p style="margin:0;">You haven't posted a card on this device yet. Post one above and your inbox will live here.</p>
+        </div>
+        <div id="myCardBody" hidden>
+          <div class="panel">
+            <div class="wcard" aria-label="Your card" style="margin-bottom:16px;">
+              <div class="wc-top">
+                <div>
+                  <div class="wc-kicker">Your Audio Twin is in</div>
+                  <h3><span id="mcCity">—</span>, <span id="mcAge">—</span> years old</h3>
+                </div>
+              </div>
+              <dl class="wc-rows">
+                <div class="wc-row"><dt>Zodiac</dt><dd id="mcZodiac">—</dd></div>
+                <div class="wc-row"><dt>Likes listening</dt><dd id="mcTime">—</dd></div>
+                <div class="wc-row"><dt>Joined Spotify</dt><dd id="mcJoined">—</dd></div>
+                <div class="wc-row"><dt>Artist bridge</dt><dd id="mcBridge">—</dd></div>
+                <div class="wc-row"><dt>Shared artists</dt><dd id="mcOverlap">—</dd></div>
+              </dl>
+              <div class="wc-song">
+                <div><div class="t" id="mcSong">—</div><div class="a" id="mcSongArtist"></div></div>
+                <div class="plays" id="mcPlays">—</div>
+              </div>
+              <div class="wc-id">CARD <span id="mcId">#—</span> · GENRE: <span id="mcGenre">—</span></div>
+            </div>
+            <button type="button" class="btn danger small" id="deleteCardBtn">Delete my card</button>
+            <span class="hint small muted" style="margin-left:10px;">Deleting removes your card and its messages from the board.</span>
+          </div>
+          <div class="panel">
+            <h3 style="margin:0 0 4px; font-size:1.05rem;">Messages on your card</h3>
+            <p class="muted small" style="margin:0 0 14px;">People who think you might be their twin write here. Reply in the thread — they only ever see your card ID, never your name.</p>
+            <div id="myInbox"></div>
+            <p class="muted small" id="myInboxEmpty">No messages yet. Once someone finds your card and writes to you, their message shows up here.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= FIND ================= -->
+      <section class="block" id="find">
+        <div class="sec-head">
+          <span class="sec-num">3</span>
+          <div>
+            <h2>Find your twin</h2>
+            <p>Fill in your own details below and the board ranks every card by how well it describes you.
+            The song + exact play count is the strongest fingerprint — if a card matches those, look closely.</p>
+          </div>
+        </div>
+        <div class="panel">
+          <form id="searchForm" novalidate>
+            <div class="form-grid">
+              <fieldset>
+                <legend>About you</legend>
+                <p class="fs-note">Your own details, used only to rank the cards on this page. Nothing here is posted.</p>
+                <div class="fields">
+                  <div><label for="sCity">Your city</label><input type="text" id="sCity" placeholder="Jakarta" maxlength="60" /></div>
+                  <div><label for="sAge">Your age</label><input type="number" id="sAge" placeholder="26" min="10" max="99" /></div>
+                  <div><label for="sZodiac">Your zodiac</label>
+                    <select id="sZodiac">
+                      <option value="">Pick one…</option>
+                      <option>Aries</option><option>Taurus</option><option>Gemini</option><option>Cancer</option>
+                      <option>Leo</option><option>Virgo</option><option>Libra</option><option>Scorpio</option>
+                      <option>Sagittarius</option><option>Capricorn</option><option>Aquarius</option><option>Pisces</option>
+                    </select></div>
+                  <div><label for="sTime">You listen</label>
+                    <select id="sTime">
+                      <option value="">Pick one…</option>
+                      <option>Morning</option><option>Midday</option><option>Afternoon</option><option>Evening</option><option>Night</option><option>Midnight</option>
+                    </select></div>
+                  <div><label for="sJoined">You joined Spotify</label><input type="text" id="sJoined" placeholder="March 2020" maxlength="30" /></div>
+                  <div><label for="sGenre">Your top genre</label><input type="text" id="sGenre" placeholder="Emo Pop" maxlength="60" /></div>
+                  <div><label for="sArtistFrom">Artist you jump from</label><input type="text" id="sArtistFrom" placeholder="Hozier" maxlength="80" /></div>
+                  <div><label for="sArtistTo">Artist you jump to</label><input type="text" id="sArtistTo" placeholder="Paramore" maxlength="80" /></div>
+                  <div><label for="sOverlap">Artists you share with your twin</label><input type="number" id="sOverlap" placeholder="22" min="0" max="200" /></div>
+                  <div><label for="sPlays">Your top song plays</label><input type="text" id="sPlays" placeholder="18x" maxlength="12" /></div>
+                  <div class="full"><label for="sSong">Your top song</label><input type="text" id="sSong" placeholder="Work Song — Hozier" maxlength="120" /></div>
+                </div>
+              </fieldset>
+            </div>
+            <div class="form-foot">
+              <button type="submit" class="btn lime">Rank the board →</button>
+              <button type="button" class="btn ghost" id="clearSearchBtn">Clear</button>
+              <span class="hint">Your details stay on this device.</span>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel" style="margin-top:16px;">
+          <div class="filters">
+            <div class="f"><label for="fCity">Twin's city</label>
+              <select id="fCity"><option value="">All cities</option></select></div>
+            <div class="f"><label for="fGenre">Genre</label>
+              <select id="fGenre"><option value="">All genres</option></select></div>
+            <div class="f search"><label for="fSearch">Search artist / song</label><input type="text" id="fSearch" placeholder="e.g. Paramore, Hozier, Work Song…" /></div>
+          </div>
+          <div class="board-meta" id="boardMeta"></div>
+          <div class="board" id="board"></div>
+          <div class="empty" id="boardEmpty">No cards match that filter. Try loosening it.</div>
+        </div>
+      </section>
+
+      <!-- ================= DETAIL ================= -->
+      <section class="block" id="detailSec">
+        <div class="sec-head">
+          <span class="sec-num">4</span>
+          <div>
+            <h2>Open a card, check its score, send a message</h2>
+            <p id="detailHint">Click a card on the board first — its details and per-field score breakdown will appear here.</p>
+          </div>
+        </div>
+        <div class="panel detail" id="detailPanel">
+          <div class="detail-grid">
+            <div>
+              <div class="big-score"><span id="dScore">–</span><small> / 10 fields match</small></div>
+              <p style="color:var(--muted); margin:8px 0 16px;" id="dVerdict"></p>
+              <ul class="breakdown" id="dBreakdown"></ul>
+              <div class="warn">
+                <strong>This score is a likelihood ranking, not a guarantee.</strong>
+                Spotify doesn't provide twin IDs, so two cards whose data connect still might not be actual twins.
+                Treat it as the strongest candidate to start a conversation with.
+              </div>
+              <div class="form-foot">
+                <button type="button" class="btn ghost small" id="reportCardBtn">Report this card</button>
+                <span class="ok-msg" id="reportOk">Reported. Cards with 3 reports are hidden from the board.</span>
+              </div>
+            </div>
+            <div>
+              <h3 style="margin:0 0 4px; font-size:1.05rem;">Leave an anonymous message</h3>
+              <p style="color:var(--muted); margin:0; font-size:.92rem;" id="dThreadNote">The owner of this card only sees your card ID, not your name.</p>
+              <div class="thread" id="dThread"></div>
+              <form class="msg-form" id="msgForm" novalidate>
+                <div>
+                  <label for="msgText">Your message</label>
+                  <textarea id="msgText" maxlength="500" placeholder="Hi, I think we might be twins…"></textarea>
+                </div>
+                <div>
+                  <button type="submit" class="btn lime">Send anonymous message →</button>
+                  <span class="ok-msg" id="msgOk">Sent ✓</span>
+                </div>
+                <div class="form-errors" id="msgError" role="alert"></div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <div><strong>How it works:</strong> post your twin card → it appears on the shared board → other people search with their own details and the board ranks your card → they message you anonymously → you reply from My card. That's the entire flow.</div>
+        <div>Twin Bridge is not an official site and is not affiliated with Spotify. Wrapped names and card data are only used as the thing you type in from your own Wrapped card.</div>
+        <div>If a card is abusive or fake, use Report on the card. Cards with 3 reports are hidden from the board. You can delete your own card any time from My card.</div>
+      </footer>
+    </div>
+
+    <script src="lib.js"></script>
+    <script src="config.js"></script>
+    <!-- Supabase client vendored locally (v2.120.0, MIT) so the app has no
+         CDN dependency for the database. Falls back to demo mode if missing. -->
+    <script src="vendor/supabase.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+# Twin Bridge
+# public/config.js is intentionally COMMITTED with empty Supabase values
+# (placeholders only, no secrets) so a fresh deploy works in demo mode
+# until the real keys are filled in. Never put the service_role key there.
+node_modules/
+.DS_Store

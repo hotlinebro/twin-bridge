@@ -1,0 +1,6 @@
+# Twin Bridge — static frontend
+# Publish directory: public
+# Build command: none (plain HTML/CSS/JS, no build step)
+
+[build]
+  publish = "public"
