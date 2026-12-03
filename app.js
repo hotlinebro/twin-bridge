@@ -8,7 +8,6 @@
   var $ = function (id) { return document.getElementById(id); };
   var LS_KEY = "tb_owner_key_v1";
   var LS_CARD = "tb_my_card_id_v1";
-  var LS_SEARCH = "tb_search_v1";
 
   /* ---------------- storage adapter selection ---------------- */
   var cfg = window.TWIN_BRIDGE_CONFIG || {};
@@ -70,7 +69,6 @@
   var allCards = [];
   var myCard = null;
   var openedCard = null;
-  var searchMe = null; /* searcher's own attributes, or null */
   var boardTimer = null;
 
   function timeAgo(iso) {
@@ -97,24 +95,6 @@
       plays: $(prefix + "Plays").value
     };
   }
-  function fillTwinForm(prefix, d) {
-    if (!d) return;
-    $(prefix + "City").value = d.city || "";
-    $(prefix + "Age").value = d.age || "";
-    $(prefix + "Zodiac").value = d.zodiac || "";
-    $(prefix + "Time").value = d.time || "";
-    $(prefix + "Joined").value = d.joined || "";
-    $(prefix + "Genre").value = d.genre || "";
-    $(prefix + "ArtistFrom").value = d.artist_from || "";
-    $(prefix + "ArtistTo").value = d.artist_to || "";
-    $(prefix + "Overlap").value = d.overlap || "";
-    $(prefix + "Song").value = d.song || "";
-    $(prefix + "Plays").value = d.plays || "";
-  }
-  function formIsEmpty(d) {
-    return !Object.keys(d).some(function (k) { return String(d[k] || "").trim() !== ""; });
-  }
-
   function fillWcard(prefix, card) {
     var sp = cardSongParts(card);
     $(prefix + "City").textContent = card.city;
@@ -132,11 +112,6 @@
   }
 
   /* ---------------- board ---------------- */
-  function scoreOf(card) {
-    if (!searchMe) return null;
-    return L.scoreCard(card, searchMe);
-  }
-
   function renderBoard() {
     var fk = L.norm($("fCity").value), fg = L.norm($("fGenre").value), fs = L.norm($("fSearch").value);
     var board = $("board");
@@ -150,34 +125,23 @@
       if (fs && hay.indexOf(fs) === -1) return false;
       return true;
     });
-    var ranked = !!searchMe;
     rows.sort(function (a, b) {
-      if (ranked) {
-        var sa = L.scoreCard(a, searchMe).score, sb = L.scoreCard(b, searchMe).score;
-        if (sb !== sa) return sb - sa;
-      }
       return new Date(b.created_at) - new Date(a.created_at);
     });
-    $("boardMeta").textContent = ranked
-      ? rows.length + " card" + (rows.length === 1 ? "" : "s") + " — ranked by match against your details."
-      : rows.length + " card" + (rows.length === 1 ? "" : "s") + " — newest first. Fill in About you above to rank them by match.";
+    $("boardMeta").textContent = rows.length + " card" + (rows.length === 1 ? "" : "s") + " — newest first.";
     rows.forEach(function (card) {
-      var r = scoreOf(card);
       var b = document.createElement("button");
       b.type = "button"; b.className = "bcard";
       b.setAttribute("aria-label", "Open card " + card.public_id + ", twin in " + card.city);
-      var scoreHtml = r
-        ? '<div class="score ' + L.scoreClass(r.score) + '">' + r.score + '/10<small>MATCH</small></div>'
-        : '<div class="score none">?<small>MATCH</small></div>';
       b.innerHTML =
         '<div class="bc-head"><div class="city">' + L.esc(card.city) +
         '<small>Card #' + L.esc(card.public_id) + ' · ' + timeAgo(card.created_at) + '</small></div>' +
-        scoreHtml + '</div>' +
+        '</div>' +
         '<div class="chips"><span>' + L.esc(card.age) + ' yrs</span><span>' + L.esc(card.zodiac) +
         '</span><span>Listens ' + L.esc(String(card.time).toLowerCase()) + '</span><span>' + L.esc(card.genre) +
         '</span><span>' + L.esc(card.artist_from) + ' → ' + L.esc(card.artist_to) + '</span><span>' + L.esc(card.overlap) + ' shared artists</span></div>' +
         '<div class="songline">Song from their twin: <strong>' + L.esc(card.song) + '</strong> · ' + L.esc(card.plays) + '</div>' +
-        '<span class="open">Open details + score breakdown →</span>';
+        '<span class="open">Open card + send a message →</span>';
       b.addEventListener("click", function () { openDetail(card); });
       board.appendChild(b);
     });
@@ -218,29 +182,9 @@
     $("msgOk").classList.remove("show");
     $("msgError").classList.remove("show");
     $("msgText").value = "";
-    var r = scoreOf(card);
-    if (r) {
-      $("detailHint").textContent = "Card #" + card.public_id + " — their twin is in " + card.city +
-        ", joined Spotify " + card.joined + ". The score is calculated from the About you details you entered.";
-      $("dScore").textContent = r.score;
-      $("dVerdict").textContent = L.verdict(r.score);
-      var ul = $("dBreakdown");
-      ul.innerHTML = "";
-      r.checks.forEach(function (c) {
-        var li = document.createElement("li");
-        var tag = c.strong ? '<span class="tag">STRONGEST SIGNAL</span>' : "";
-        li.innerHTML = "<span>" + L.esc(c.label) + tag + "<br><span style='color:var(--muted); font-size:.85rem;'>" +
-          L.esc(c.a) + " ↔ " + L.esc(c.b) + "</span></span>" +
-          "<span class='st " + (c.ok ? "yes" : "no") + "'>" + (c.ok ? "MATCH" : "DIFFERENT") + "</span>";
-        ul.appendChild(li);
-      });
-    } else {
-      $("detailHint").textContent = "Card #" + card.public_id + " — their twin is in " + card.city +
-        ", joined Spotify " + card.joined + ". Fill in About you above to see your match score for this card.";
-      $("dScore").textContent = "?";
-      $("dVerdict").textContent = "No score yet — the score needs your details. Scroll up to About you, fill it in, and tap Rank the board.";
-      $("dBreakdown").innerHTML = "";
-    }
+    $("detailHint").textContent = "Card #" + card.public_id + " — their twin is in " + card.city +
+      ", joined Spotify " + card.joined + ".";
+    fillWcard("dc", card);
     var mine = myCardId();
     $("dThreadNote").textContent = mine
       ? "The owner of this card only sees your card ID (#" + mine + "), not your name."
@@ -387,39 +331,6 @@
         box.classList.add("show");
       })
       .then(function () { btn.disabled = false; });
-  });
-
-  /* ---------------- search form ---------------- */
-  try {
-    var saved = window.localStorage.getItem(LS_SEARCH);
-    if (saved) fillTwinForm("s", JSON.parse(saved));
-  } catch (e) { /* ignore */ }
-  $("searchForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var data = readTwinForm("s");
-    if (formIsEmpty(data)) {
-      searchMe = null;
-      renderBoard();
-      return;
-    }
-    var errs = L.validateCard(data);
-    if (errs.length) {
-      searchMe = null;
-      renderBoard();
-      alert("To rank the board, fill in all your details:\n- " + errs.join("\n- "));
-      return;
-    }
-    searchMe = data;
-    try { window.localStorage.setItem(LS_SEARCH, JSON.stringify(data)); } catch (e) { /* ignore */ }
-    renderBoard();
-    if (openedCard) openDetail(openedCard);
-    document.getElementById("find").scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-  $("clearSearchBtn").addEventListener("click", function () {
-    fillTwinForm("s", { city: "", age: "", zodiac: "", time: "", joined: "", genre: "", artist_from: "", artist_to: "", overlap: "", song: "", plays: "" });
-    searchMe = null;
-    try { window.localStorage.removeItem(LS_SEARCH); } catch (e) { /* ignore */ }
-    renderBoard();
   });
 
   /* ---------------- filters ---------------- */

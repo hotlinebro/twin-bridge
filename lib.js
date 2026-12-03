@@ -83,40 +83,55 @@
   }
 
   /* Score a card's twin data against the searcher's own attributes.
-     10 checks; the song + play count are the strongest fingerprint
-     (they are checks 9 and 10, flagged strong in the UI). */
+     Up to 10 checks; the song + play count are the strongest fingerprint
+     (flagged strong in the UI). Only the fields the searcher actually
+     filled in are compared — a blank field is skipped, not counted as a
+     mismatch — so a partial search ranks on what was entered. Returns
+     { score, total, checks } where total is the number of fields compared.
+     A fully filled-in search still compares all 10. */
   function scoreCard(card, me) {
     var cs = parseSong(card.song);
     var ms = parseSong(me.song);
     var bridgeMine = [norm(me.artist_from), norm(me.artist_to)];
-    var checks = [
-      { label: "City", a: card.city, b: me.city, ok: norm(card.city) === norm(me.city) },
-      { label: "Age", a: card.age + " years old", b: me.age + " years old", ok: String(card.age) === String(me.age) },
-      { label: "Zodiac", a: card.zodiac, b: me.zodiac, ok: norm(card.zodiac) === norm(me.zodiac) },
-      { label: "Listening time", a: card.time, b: me.time, ok: norm(card.time) === norm(me.time) },
-      { label: "Joined Spotify", a: card.joined, b: me.joined, ok: norm(card.joined) === norm(me.joined) },
-      { label: "Shared genre", a: card.genre, b: me.genre, ok: norm(card.genre) === norm(me.genre) },
+    var has = function (v) { return norm(v) !== ""; };
+    var all = [
+      { label: "City", a: card.city, b: me.city, ok: norm(card.city) === norm(me.city), filled: has(me.city) },
+      { label: "Age", a: card.age + " years old", b: me.age + " years old", ok: String(card.age) === String(me.age), filled: has(me.age) },
+      { label: "Zodiac", a: card.zodiac, b: me.zodiac, ok: norm(card.zodiac) === norm(me.zodiac), filled: has(me.zodiac) },
+      { label: "Listening time", a: card.time, b: me.time, ok: norm(card.time) === norm(me.time), filled: has(me.time) },
+      { label: "Joined Spotify", a: card.joined, b: me.joined, ok: norm(card.joined) === norm(me.joined), filled: has(me.joined) },
+      { label: "Shared genre", a: card.genre, b: me.genre, ok: norm(card.genre) === norm(me.genre), filled: has(me.genre) },
       { label: "Bridge artist — " + card.artist_from, a: card.artist_from, b: me.artist_from + " / " + me.artist_to,
-        ok: bridgeMine.indexOf(norm(card.artist_from)) !== -1 },
+        ok: bridgeMine.indexOf(norm(card.artist_from)) !== -1, filled: has(me.artist_from) || has(me.artist_to) },
       { label: "Bridge artist — " + card.artist_to, a: card.artist_to, b: me.artist_from + " / " + me.artist_to,
-        ok: bridgeMine.indexOf(norm(card.artist_to)) !== -1 },
+        ok: bridgeMine.indexOf(norm(card.artist_to)) !== -1, filled: has(me.artist_from) || has(me.artist_to) },
       { label: "Twin's song", a: card.song, b: me.song,
         ok: norm(cs.title) === norm(ms.title) && norm(cs.artist) === norm(ms.artist) && cs.artist !== "",
-        strong: true },
+        strong: true, filled: has(me.song) },
       { label: "Song plays", a: String(card.plays), b: String(me.plays),
         ok: parsePlays(card.plays) === parsePlays(me.plays) && parsePlays(card.plays) != null,
-        strong: true }
+        strong: true, filled: parsePlays(me.plays) != null }
     ];
+    var checks = all.filter(function (c) { return c.filled; });
+    checks.forEach(function (c) { delete c.filled; });
     var score = 0;
     checks.forEach(function (c) { if (c.ok) score++; });
-    return { score: score, checks: checks };
+    return { score: score, total: checks.length, checks: checks };
   }
 
-  function scoreClass(s) { return s >= 8 ? "" : (s >= 5 ? "mid" : "low"); }
+  /* Thresholds are ratios, so a partial search is judged on the fields
+     it actually compared. Single-arg calls keep the old /10 behaviour. */
+  function scoreClass(s, total) {
+    var t = total || 10;
+    var r = t ? s / t : 0;
+    return r >= 0.8 ? "" : (r >= 0.5 ? "mid" : "low");
+  }
 
-  function verdict(s) {
-    if (s >= 8) return "Strongest candidate. Almost every field connects — this is the one most worth messaging first.";
-    if (s >= 5) return "Fairly connected, but a few important fields differ. Still reasonable to try, just lower your expectations.";
+  function verdict(s, total) {
+    var t = total || 10;
+    var r = t ? s / t : 0;
+    if (r >= 0.8) return "Strongest candidate. Almost every field you filled in connects — this is the one most worth messaging first.";
+    if (r >= 0.5) return "Fairly connected, but a few important fields differ. Still reasonable to try, just lower your expectations.";
     return "Low match. Most likely not your twin — the data only looks similar on the surface.";
   }
 
